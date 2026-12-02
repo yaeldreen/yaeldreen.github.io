@@ -101,6 +101,22 @@ describe('parseCompactExport', () => {
     expect(() => parseCompactExport(COMPACT.slice(0, 60))).toThrow(/lisible/);
     expect(() => parseCompactExport('[{ 1: "A", 9: false }]')).toThrow(/Village n°1/);
   });
+
+  it('lit le nouvel export à champs nommés, en ignorant les champs en plus', () => {
+    const named = [
+      { id: -76, name: 'Takeshima', kage: 'Kaede Takeshima', element: 'feu', x: 8177, y: -14, own: false, neutral: true, inhabitants: 0, relation: 'none', clan: null, level: 1, points: 0, distance: 45.5, populationRank: 180, pointsRank: 139 },
+      { id: 70, name: 'Memen', kage: 'Maaminou', element: 'eau', x: 8219, y: -12, own: false, neutral: false, inhabitants: 608, relation: 'none', clan: { id: 6, name: 'Shi no Kitzu', logo: '/api/clan-assets?id=28' }, level: 32, points: 19163, distance: 26.5, populationRank: 15, pointsRank: 20 },
+      { id: 132, name: 'Mizutani', kage: 'Kaede Mizutani', element: 'eau', x: 8223, y: -4, own: false, neutral: true, inhabitants: 0, relation: 'none', clan: null, level: 1, points: 639, distance: 20.5, populationRank: 180, pointsRank: 98 },
+    ];
+    expect(parseCompactExport(JSON.stringify(named, null, 2))).toEqual({
+      neutral: [
+        { gameId: -76, name: 'Takeshima', kage: 'Kaede Takeshima', x: 8177, y: -14, clan: null, points: 0, inhabitants: 0, neutral: true },
+        { gameId: 132, name: 'Mizutani', kage: 'Kaede Mizutani', x: 8223, y: -4, clan: null, points: 639, inhabitants: 0, neutral: true },
+      ],
+      players: [{ gameId: 70, name: 'Memen', kage: 'Maaminou', x: 8219, y: -12, clan: 'Shi no Kitzu', points: 19163, inhabitants: 608, neutral: false }],
+    });
+    expect(() => parseCompactExport(JSON.stringify([{ id: 1, name: 'Sans coordonnées', kage: 'X' }]))).toThrow(/Village n°1/);
+  });
 });
 
 describe('applyCarte', () => {

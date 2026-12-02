@@ -73,8 +73,8 @@
   <details class="text-[11px] text-stone-400">
     <summary class="cursor-pointer text-stone-500 hover:text-stone-300">Aide</summary>
     <p class="mt-1">
-      Collez la liste compacte de la carte. « 9: true » : les villages neutres sont intégrés entièrement et remplacent ceux de la carte.
-      « 9: false » : les coordonnées, le clan, les points et les habitants du joueur sont mis à jour, et son village est ajouté s'il n'est pas encore sur la carte. Les armées et niveaux saisis sont conservés.
+      Collez la liste de la carte (nouveau format à champs nommés, ou ancien format compact). Villages neutres (« neutral »: true) : ils sont intégrés entièrement et remplacent ceux de la carte.
+      Joueurs (« neutral »: false) : les coordonnées, le clan, les points et les habitants du joueur sont mis à jour, et son village est ajouté s'il n'est pas encore sur la carte. Les armées et niveaux saisis sont conservés.
       Un joueur absent de la liste est supprimé, avec son armée, et les villages en double sont retirés.
     </p>
   </details>
@@ -82,7 +82,7 @@
     [ngModel]="carteText()"
     (ngModelChange)="carteText.set($event)"
     rows="2"
-    placeholder='[ [70, "Memen", "Maaminou", "feu", 8216, 10, 429, 7695, { "id": 6, "name": "Shi no Kitzu" }, false] ]'
+    placeholder='[ { "id": 70, "name": "Memen", "kage": "Maaminou", "x": 8219, "y": -12, "neutral": false, "inhabitants": 608, "clan": { "id": 6, "name": "Shi no Kitzu" }, "points": 19163 } ]'
     class="w-full bg-stone-950 border border-stone-700 rounded-lg px-3 py-2 text-stone-100 font-mono text-xs focus:outline-none focus:border-red-700"
   ></textarea>
   <button

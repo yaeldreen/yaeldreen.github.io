@@ -128,9 +128,14 @@ export function mergeRanking(villages: readonly VillageDoc[], ranking: readonly 
   return { villages: merged, unknown };
 }
 
+/** Champs nommés du nouvel export de la carte, dans l'ordre des positions de l'ancien export compact. */
+const CARTE_FIELDS = ['id', 'name', 'kage', 'element', 'x', 'y', 'inhabitants', 'points', 'clan', 'neutral'] as const;
+
 /**
- * Lit l'export compact de la carte (lignes en tableaux, ou objets à clés numérotées éventuellement sans guillemets) :
- * 0 id, 1 nom, 2 kage, 3 élément, 4 x, 5 y, 6 habitants, 7 points, 8 clan ({ name } ou null), 9 village neutre.
+ * Lit l'export de la carte, sous l'une ou l'autre forme :
+ * - objets à champs nommés (`id`, `name`, `kage`, `x`, `y`, `inhabitants`, `points`, `clan`, `neutral`…, les autres sont ignorés) ;
+ * - ancien export compact : lignes en tableaux, ou objets à clés numérotées éventuellement sans guillemets
+ *   (0 id, 1 nom, 2 kage, 3 élément, 4 x, 5 y, 6 habitants, 7 points, 8 clan ({ name } ou null), 9 village neutre).
  */
 export function parseCompactExport(text: string): { neutral: MapVillage[]; players: MapVillage[] } {
   let raw: unknown;
@@ -142,19 +147,23 @@ export function parseCompactExport(text: string): { neutral: MapVillage[]; playe
   }
   if (!Array.isArray(raw)) throw new Error("L'export doit être une liste de villages ([ … ]).");
   const villages = raw.map((v, i): MapVillage => {
-    if (typeof v?.[1] !== 'string' || typeof v[2] !== 'string' || !Number.isInteger(v[4]) || !Number.isInteger(v[5])) {
+    const named = !!v && !Array.isArray(v) && typeof v.name === 'string';
+    // Valeur de la position `n` de l'export compact, ou du champ nommé correspondant.
+    const at = (n: number) => (named ? v[CARTE_FIELDS[n]] : v?.[n]);
+    const [name, kage, x, y, clan] = [at(1), at(2), at(4), at(5), at(8)];
+    if (typeof name !== 'string' || typeof kage !== 'string' || !Number.isInteger(x) || !Number.isInteger(y)) {
       throw new Error(`Village n°${i + 1} illisible (nom, kage ou coordonnées manquants).`);
     }
     return {
-      ...gameIdOf(v[0]),
-      name: v[1].trim(),
-      kage: v[2].trim(),
-      x: v[4],
-      y: v[5],
-      clan: typeof v[8]?.name === 'string' ? v[8].name.trim() : null,
-      points: Math.max(0, Math.floor(Number(v[7]) || 0)),
-      inhabitants: Math.max(0, Math.floor(Number(v[6]) || 0)),
-      neutral: v[9] === true,
+      ...gameIdOf(at(0)),
+      name: name.trim(),
+      kage: kage.trim(),
+      x,
+      y,
+      clan: typeof clan?.name === 'string' ? clan.name.trim() : null,
+      points: Math.max(0, Math.floor(Number(at(7)) || 0)),
+      inhabitants: Math.max(0, Math.floor(Number(at(6)) || 0)),
+      neutral: at(9) === true,
     };
   });
   return { neutral: villages.filter((v) => v.neutral), players: villages.filter((v) => !v.neutral) };

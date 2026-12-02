@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, Injector, signal 
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { AccessGate } from './core/access';
+import { AccessGate, allowsPath } from './core/access';
 import { AppInstall } from './core/app-install';
 
 interface NavTab {
@@ -19,7 +19,7 @@ interface NavTab {
   host: { '(document:keydown.escape)': 'menuOpen.set(false)' },
 })
 export class App {
-  protected readonly tabs: readonly NavTab[] = [
+  private readonly allTabs: readonly NavTab[] = [
     { path: '/retour', label: 'Retours', icon: '🏇' },
     { path: '/pillage', label: 'Pillages', icon: '💰' },
     { path: '/batiments', label: 'BuildGuide', icon: '🏰' },
@@ -32,7 +32,11 @@ export class App {
     { path: '/joueurs', label: 'MAJ joueurs', icon: '🛡️' },
   ];
 
+  /** Onglets ouverts au mot de passe saisi. */
+  protected readonly tabs = computed(() => this.allTabs.filter((tab) => allowsPath(this.access.level(), tab.path.slice(1))));
+
   protected readonly menuOpen = signal(false);
+  private readonly router = inject(Router);
 
   protected readonly access = inject(AccessGate);
   protected readonly appInstall = inject(AppInstall);
@@ -50,11 +54,15 @@ export class App {
     this.unlocking.set(true);
     const ok = await this.access.unlock(this.password());
     this.unlocking.set(false);
-    if (ok) this.password.set('');
+    if (!ok) return;
+    this.password.set('');
+    // Page ouverte avant la saisie mais fermée au second mot de passe : retour à Retours.
+    const path = this.router.url.split(/[?#]/)[0].replace(/^\//, '');
+    if (!allowsPath(this.access.level(), path)) void this.router.navigateByUrl('/retour');
   }
 
   private readonly url = toSignal(
-    inject(Router).events.pipe(
+    this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       map((e) => e.urlAfterRedirects),
     ),
@@ -62,5 +70,5 @@ export class App {
   );
 
   /** Onglet affiché sous le titre, à côté du burger. */
-  protected readonly currentTab = computed(() => this.tabs.find((t) => this.url().startsWith(t.path)) ?? null);
+  protected readonly currentTab = computed(() => this.tabs().find((t) => this.url().startsWith(t.path)) ?? null);
 }
